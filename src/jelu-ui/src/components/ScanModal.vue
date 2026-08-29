@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from 'vue-i18n';
 import { DetectedBarcode, EmittedError, QrcodeStream } from 'vue-qrcode-reader';
 import useTypography from "../composables/typography";
@@ -20,6 +20,7 @@ const barcodeReader = ref()
 const loading = ref(true)
 
 const selected = ref(null as MediaDeviceInfo | null)
+const constraints = computed(() => selected.value ? { deviceId: selected.value.deviceId, advanced: [{ focusMode: 'continuous', zoom: 2 }] } : undefined)
 const devices = ref([] as MediaDeviceInfo[])
 
 const torchActive = ref(false)
@@ -61,6 +62,11 @@ onMounted(async () => {
   }
 })
 
+onUnmounted(() => {
+  const videoEl = barcodeReader.value?.$el?.querySelector("video")
+  const stream = videoEl?.srcObject as MediaStream | undefined
+  stream?.getTracks().forEach((track) => track.stop())
+})
 const { typographyClasses } = useTypography()
 </script>
 
@@ -93,6 +99,7 @@ const { typographyClasses } = useTypography()
             ref="barcodeReader"
             v-memo="[torchActive, selected?.deviceId]"
             :formats="['qr_code', 'ean_13']"
+            :constraints="constraints"
             @detect="onDecode"
             @camera-on="onLoaded"
             @error="onError"
